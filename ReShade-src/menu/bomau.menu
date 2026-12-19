@@ -1,0 +1,18 @@
+﻿title = Bộ màu chân thật
+ini = plugins/BumShade.ini
+
+section = TỔNG QUAN
+row = on | Bật bộ màu | bool
+hint = Trong game bấm F12 cũng bật và tắt được
+row = look | Kiểu màu | choice | phim:Như phim | tuoi:Tươi sáng
+hint = Shift+F12 đổi nhanh giữa hai kiểu
+
+section = CHỈNH THEO Ý BẠN
+row = sang | Độ sáng | num | -50 | 50 | 5
+hint = 0 là mức gốc, kéo sang phải để sáng hơn
+row = tuongphan | Tương phản | num | -50 | 50 | 5
+hint = Cao thì hình sâu hơn, thấp thì dịu hơn
+row = dam | Đậm nhạt màu | num | -50 | 50 | 5
+hint = Kéo sang phải để màu tươi hơn
+row = am | Lạnh và ấm | num | -50 | 50 | 5
+hint = Trái là xanh mát, phải là ấm vàng

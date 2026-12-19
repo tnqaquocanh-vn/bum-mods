@@ -16,3 +16,6 @@ CleanView-src/logs/
 
 # Temp
 *.tmp
+
+# Colour look
+ReShade-src/build/

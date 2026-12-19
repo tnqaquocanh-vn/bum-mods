@@ -1,0 +1,5 @@
+# Files the app downloads are checked by SHA-256: git must not change a single byte of them.
+/catalog.json -text
+/files/** -text
+/BumApp-src/release/** -text
+/ReShade-src/** -text

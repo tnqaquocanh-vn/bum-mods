@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Reflection;
@@ -16,7 +17,13 @@ namespace BumMods
 {
     // ------------------------------------------------------------ catalogue (catalog.json)
 
-    public class FileItem { public string path, url, sha256; public long size; }
+    public class FileItem
+    {
+        public string path, url, sha256; public long size;
+        public string mark;                                   // on a mod's first file: text only our own file has, others may use that name
+        public bool keep;                                     // the player can change it: never written over once they did
+    }
+    public class Stop { public string path, text; }           // file that says the mod switched itself off
     public class Warning { public string without, text; }
     public class Block { public string runner, reason; }      // runner: first characters of the program's SHA-256
     public class AppInfo { public string version, url, sha256, notes; }
@@ -35,6 +42,8 @@ namespace BumMods
         public List<string> effectsOff = new List<string>();  // options of Vodka's settings.ini to switch off
         public List<Warning> warnings = new List<Warning>();
         public List<Block> blocked = new List<Block>();
+        public List<string> made = new List<string>();        // what the mod itself leaves behind while it runs; * at the end works
+        public Stop stopped;
     }
 
     public class Catalog
@@ -42,6 +51,7 @@ namespace BumMods
         public int schema, serial;
         public AppInfo app = new AppInfo();
         public List<Package> packages = new List<Package>();
+        public List<string> viseSkip = new List<string>();    // VISE versions known to break something
         public Package Find(string id) { return packages.First(p => p.id == id); }
         public IEnumerable<Package> Shown { get { return packages.Where(p => !p.hidden); } }
     }
@@ -55,7 +65,8 @@ namespace BumMods
     public static class Net
     {
         // The one place mods come from. BUMMODS_URL is for trying a release on this machine before it goes out.
-        const string Home = "https://raw.githubusercontent.com/tnqaquocanh-vn/bum-mods/main/";
+        // App 1.0 looks in the top folder instead: the catalog.json there only brings it to this version.
+        const string Home = "https://raw.githubusercontent.com/tnqaquocanh-vn/bum-mods/main/BumApp-src/release/";
         static string Base
         {
             get
@@ -69,8 +80,13 @@ namespace BumMods
         {
             if (relative.Contains("..") || relative.Contains(":") || relative.StartsWith("/") || relative.Contains("\\"))
                 throw new UserException("Địa chỉ tải không hợp lệ.");
+            return Fetch(Base + relative, timeout, most);
+        }
+
+        public static byte[] Fetch(string url, int timeout, long most)
+        {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var r = (HttpWebRequest)WebRequest.Create(Base + relative);
+            var r = (HttpWebRequest)WebRequest.Create(url);
             r.UserAgent = "BumMods";
             r.Timeout = r.ReadWriteTimeout = timeout;
             r.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
@@ -115,6 +131,8 @@ namespace BumMods
             foreach (var p in c.packages)
             {
                 foreach (var f in p.files) Check(f.path);
+                foreach (var m in p.made) Check(m);
+                if (p.stopped != null) Check(p.stopped.path);
                 foreach (var d in p.data) Check(d);
                 foreach (var n in p.needs) c.Find(n);
             }
@@ -124,9 +142,10 @@ namespace BumMods
         // A catalogue may only write where mods belong.
         static void Check(string path)
         {
-            string[] ok = { "plugins/", "scripts/", "profiles/", "licenses/" };
+            string[] ok = { "plugins/", "scripts/", "profiles/", "licenses/", "reshade-presets/", "reshade-shaders/" };
+            string[] names = { "vise_core.dll", "xinput1_4.dll", "dxgi.dll", "ReShade64.dll", "ReShade.ini", "ReShade2.ini", "ReShade.log", "ReShade.log1", "BumShade.log", "BumShade.thu" };
             if (path.Contains("..") || path.Contains(":") || path.Contains("\\") ||
-                !(ok.Any(path.StartsWith) || path == "vise_core.dll" || path == "xinput1_4.dll"))
+                !(ok.Any(path.StartsWith) || names.Contains(path)))
                 throw new UserException("Danh mục mod có đường dẫn lạ.");
         }
 
@@ -184,7 +203,8 @@ namespace BumMods
     {
         public List<string> games = new List<string>();
         public List<string> skipped = new List<string>();     // found, but the person does not want mods there
-        public bool autoUpdate = true, background = false;
+        public bool autoUpdate = true, background = false, viseAuto = true;
+        public List<string> viseSkip = new List<string>();    // the person went back from these
         public string starter;                                // the program this person starts the game with
 
         public static readonly string Folder = Environment.GetEnvironmentVariable("BUMMODS_HOME") ??
@@ -302,7 +322,7 @@ namespace BumMods
         public readonly string Dir;
         public Game(string dir) { Dir = dir; }
 
-        const string Off = ".tam-tat", ViseBackup = ".truoc-dong-ho", EffectsBackup = ".truoc-do-hoa";
+        const string Off = ".tam-tat", Before = ".truoc-bum", ViseBackup = ".truoc-dong-ho", EffectsBackup = ".truoc-do-hoa";
         string Marker { get { return At("plugins/VehicleHud_vise.txt"); } }    // VISE came from us (name from the first installer)
         string At(string path) { return Path.Combine(Dir, path.Replace('/', '\\')); }
 
@@ -363,18 +383,62 @@ namespace BumMods
         {
             if (p.id == "vise") return HasVise && !ViseTooOld ? State.Current : State.None;
             if (p.files.Any(f => File.Exists(At(f.path) + Off))) return State.Paused;
+            var main = p.files[0];
+            if (main.mark != null && !Ours(p)) return State.None;
             var there = p.files.Where(f => File.Exists(At(f.path))).ToList();
             if (there.Count == 0) return State.None;
-            if (p.files.All(f => Same(At(f.path), f))) return State.Current;
+            var notes = Notes();
+            if (p.files.All(f => Same(At(f.path), f) || (f.keep && File.Exists(At(f.path)) && !Untouched(f, notes)))) return State.Current;
             // A newer file than the catalogue knows is somebody trying out a new version: leave it.
-            var main = p.files[0];
-            return there.Count == p.files.Count && main.path.EndsWith(".asi") && FileVer(At(main.path)) > Version.Parse(p.version) ? State.Current : State.Update;
+            return there.Count == p.files.Count && HasVersion(main) && FileVer(At(main.path)) > Version.Parse(p.version) ? State.Current : State.Update;
         }
 
+        static bool HasVersion(FileItem f) { return f.path.EndsWith(".asi") || f.mark != null; }
         public string InstalledVersion(Package p)
         {
             string f = At(p.files[0].path);
-            return File.Exists(f) && f.EndsWith(".asi") ? FileVer(f).ToString(3) : null;
+            if (!File.Exists(f) || !HasVersion(p.files[0]) || !Ours(p)) return null;
+            var v = FileVer(f);
+            return v == new Version(0, 0, 0) ? null : v.ToString(3);
+        }
+
+        // A name like dxgi.dll can belong to another mod.
+        bool Ours(Package p)
+        {
+            var m = p.files[0];
+            try { return m.mark == null || (File.Exists(At(m.path)) && Contains(At(m.path), m.mark)); } catch { return false; }
+        }
+        public string Clash(Package p)
+        {
+            return p.files.Count > 0 && File.Exists(At(p.files[0].path)) && !Ours(p)
+                ? "Game đang có mod khác dùng file " + p.files[0].path + ". Bấm Cài để thay bằng mod này; app giữ file cũ và trả lại khi bạn gỡ." : null;
+        }
+
+        // The mod switched itself off because the game kept dying while it started.
+        public string Stopped(Package p)
+        {
+            try { return p.stopped != null && Ours(p) && File.ReadAllText(At(p.stopped.path))[0] >= '2' ? p.stopped.text : null; } catch { return null; }
+        }
+
+        // What we wrote into files the player can change: "sha path" per line.
+        string NotesFile { get { return At("plugins/BumMods.txt"); } }
+        Dictionary<string, string> Notes()
+        {
+            var d = new Dictionary<string, string>();
+            try { foreach (var l in File.ReadAllLines(NotesFile)) if (l.Length > 65 && l[64] == ' ') d[l.Substring(65)] = l.Substring(0, 64); } catch { }
+            return d;
+        }
+        void SaveNotes(Dictionary<string, string> d)
+        {
+            if (d.Count == 0) { Delete(NotesFile); return; }
+            string t = string.Concat(d.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Value + " " + x.Key + "\r\n"));
+            if (!File.Exists(NotesFile) || File.ReadAllText(NotesFile) != t) Write(NotesFile, new UTF8Encoding(false).GetBytes(t));
+        }
+        // Still exactly as we wrote it, and we wrote something older than this.
+        bool Untouched(FileItem f, Dictionary<string, string> notes)
+        {
+            string sha;
+            try { return notes.TryGetValue(f.path, out sha) && Pack.Sha(File.ReadAllBytes(At(f.path))) == sha; } catch { return false; }
         }
 
         // Text inside a program says what it can do.
@@ -443,14 +507,70 @@ namespace BumMods
             if (Running) throw new GameOpenException();
             foreach (var n in p.needs) Install(c, c.Find(n), done);
             if (p.id == "vise") { InstallVise(p); return; }
-            foreach (var f in p.files)
-            {
-                if (!Same(At(f.path), f)) Write(At(f.path), Pack.Content(f));
-                Delete(At(f.path) + Off);
-            }
+            if (p.files[0].mark == null && !p.files.Any(f => f.keep))
+                foreach (var f in p.files)
+                {
+                    if (!Same(At(f.path), f)) Write(At(f.path), Pack.Content(f));
+                    Delete(At(f.path) + Off);
+                }
+            else InstallBeside(p);
+            if (p.stopped != null) Delete(At(p.stopped.path));
             if (p.needs.Contains("vise")) OverlayOn();
             if (p.effectsOff.Count > 0) EffectsOff(p);
             Config.Log("installed " + p.id + " " + p.version + " in " + Dir);
+        }
+
+        // For files whose names others use too, or that the player can change. The first file switches the mod on: it goes last.
+        void InstallBeside(Package p)
+        {
+            var notes = Notes();
+            bool ours = Ours(p);
+            foreach (var f in Enumerable.Reverse(p.files))
+            {
+                string to = At(f.path);
+                if (File.Exists(to) && !Same(to, f))
+                {
+                    bool from = notes.ContainsKey(f.path);    // left here by an earlier install
+                    if (!ours && !from)
+                    {
+                        if (!File.Exists(to + Before)) try { File.Copy(to, to + Before); } catch (Exception e) { throw Plain(e, to); }
+                    }
+                    else if (f.keep && !Untouched(f, notes)) continue;
+                }
+                if (f == p.files[0]) SaveNotes(notes);
+                if (!Same(to, f)) Write(to, Pack.Content(f));
+                notes[f.path] = f.sha256;
+                Delete(to + Off);
+            }
+            SaveNotes(notes);
+        }
+
+        void RemoveBeside(Package p, bool data)
+        {
+            var notes = Notes();
+            bool ours = Ours(p), others = p.files.Any(f => File.Exists(At(f.path) + Before));
+            if (!ours && notes.Count == 0) return;            // never was here
+            foreach (var f in p.files)
+            {
+                string at = At(f.path);
+                Delete(at + Off);
+                if (f == p.files[0] ? !ours : !ours && !notes.ContainsKey(f.path)) continue;
+                bool back = File.Exists(at + Before);
+                if (f.keep && !data && !back && !p.made.Contains(f.path) && File.Exists(at) && !Same(at, f) && !Untouched(f, notes))
+                {
+                    if (!notes.ContainsKey(f.path)) notes[f.path] = f.sha256;
+                    continue;                                 // the player's own settings stay
+                }
+                Delete(at);
+                if (back) try { File.Move(at + Before, at); } catch (Exception e) { throw Plain(e, at); }
+                notes.Remove(f.path);
+            }
+            if (!others)
+                foreach (var m in p.made)
+                    if (!m.EndsWith("*")) Delete(At(m));
+                    else if (Directory.Exists(Path.GetDirectoryName(At(m))))
+                        foreach (var f in Directory.GetFiles(Path.GetDirectoryName(At(m)), Path.GetFileName(At(m)))) Delete(f);
+            SaveNotes(notes);
         }
 
         // Only when there is none (or one too old to draw). What was there is kept beside it.
@@ -468,9 +588,61 @@ namespace BumMods
                 Write(to, b);
             }
             if (!File.Exists(At("vise.ini"))) Write(At("vise.ini"), Encoding.ASCII.GetBytes(ViseIni));
-            if (fresh) Write(Marker, Encoding.ASCII.GetBytes("VISE 0.7.1 (MIT, github.com/letilav0/VISE) was added by the installer of Bum's mods.\r\n"));
+            if (fresh) Write(Marker, Encoding.ASCII.GetBytes("VISE (MIT, github.com/letilav0/VISE) was added by the installer of Bum's mods.\r\n"));
+            if (File.Exists(Marker)) NoteVise(p.version, p.files);
         }
         const string ViseIni = "[vise]\r\ntick_hz = 60\r\ngame_tick = frame\r\nlog_level = info\r\nenable_overlay = true\r\n";
+
+        // ---- a newer VISE, only where VISE came from us. Marker lines "version sha path" say what we wrote.
+
+        Dictionary<string, string> OurVise(Package p)         // sha of the file -> version
+        {
+            var d = p.files.ToDictionary(f => f.path + " " + f.sha256, f => p.version);
+            try
+            {
+                foreach (var l in File.ReadAllLines(Marker))
+                {
+                    var w = l.Split(new[] { ' ' }, 3);
+                    if (w.Length == 3 && w[1].Length == 64) d[w[2] + " " + w[1]] = w[0];
+                }
+            }
+            catch { }
+            return d;
+        }
+
+        void NoteVise(string version, IEnumerable<FileItem> files)
+        {
+            string was = File.Exists(Marker) ? File.ReadAllText(Marker) : "", add = string.Concat(files.Select(f => version + " " + f.sha256 + " " + f.path + "\r\n").Where(l => !was.Contains(l)));
+            if (add != "") Write(Marker, Encoding.ASCII.GetBytes(was + add));
+        }
+
+        bool IsOurs(string path, Dictionary<string, string> ours, out string version)
+        {
+            version = null;
+            try { return ours.TryGetValue(path + " " + Pack.Sha(File.ReadAllBytes(At(path))), out version); } catch { return false; }
+        }
+
+        // Null: no VISE here, or one that somebody else looks after (a launcher, the player).
+        public string ViseVersion(Package p)
+        {
+            string v, w;
+            if (!File.Exists(Marker) || !HasVise) return null;
+            var ours = OurVise(p);
+            return IsOurs("vise_core.dll", ours, out v) && IsOurs("xinput1_4.dll", ours, out w) ? v : null;
+        }
+
+        public void SetVise(Package p, string version, Dictionary<string, byte[]> files)
+        {
+            if (Running) throw new GameOpenException();
+            if (ViseVersion(p) == null) return;
+            // Written down first, so that a copy cut short is still known as ours.
+            NoteVise(p.version, p.files);
+            NoteVise(version, files.Select(f => new FileItem { path = f.Key, sha256 = Pack.Sha(f.Value) }));
+            foreach (var f in files.OrderBy(f => f.Key == "xinput1_4.dll" ? 2 : f.Key == "vise_core.dll" ? 1 : 0))
+                if (!File.Exists(At(f.Key)) || Pack.Sha(File.ReadAllBytes(At(f.Key))) != Pack.Sha(f.Value)) Write(At(f.Key), f.Value);
+            OverlayOn();
+            Config.Log("VISE " + version + " in " + Dir);
+        }
 
         void OverlayOn()
         {
@@ -488,8 +660,12 @@ namespace BumMods
         {
             if (Running) throw new GameOpenException();
             bool was = StateOf(p) != State.None;
-            foreach (var f in p.files) { Delete(At(f.path)); Delete(At(f.path) + Off); }
-            if (data) foreach (var d in p.data) Delete(At(d));
+            if (p.files[0].mark != null) RemoveBeside(p, data);
+            else
+            {
+                foreach (var f in p.files) { Delete(At(f.path)); Delete(At(f.path) + Off); }
+                if (data) foreach (var d in p.data) Delete(At(d));
+            }
             if (was && p.effectsOff.Count > 0) EffectsBack(p);
             Config.Log("removed " + p.id + " from " + Dir + (data ? " with its data" : ""));
             if (p.hidden) return;
@@ -497,7 +673,8 @@ namespace BumMods
             foreach (var part in c.packages.Where(x => x.hidden && x.id != "vise"))
                 if (!c.Shown.Any(x => x.needs.Contains(part.id) && StateOf(x) != State.None)) Remove(c, part, data);
             RemoveVise(c.Find("vise"));
-            foreach (var d in new[] { "plugins/BumMenu", "plugins", "profiles", "licenses" })
+            foreach (var d in new[] { "plugins/BumMenu", "plugins", "profiles", "licenses",
+                "reshade-shaders/Shaders", "reshade-shaders/Textures", "reshade-shaders/Cache", "reshade-shaders", "reshade-presets" })
                 try { if (Directory.Exists(At(d)) && !Directory.EnumerateFileSystemEntries(At(d)).Any()) Directory.Delete(At(d)); } catch { }
         }
 
@@ -511,10 +688,11 @@ namespace BumMods
             if (!File.Exists(Marker)) return;                 // it was there before us
             Func<string, string, bool> any = (d, mask) => Directory.Exists(At(d)) && Directory.GetFiles(At(d), mask).Length > 0;
             if (any("plugins", "*.asi") || any("plugins", "*.dll") || any("scripts", "*.luau")) return;   // other mods use it
-            foreach (var f in Enumerable.Reverse(p.files))
+            var ours = OurVise(p); string v;
+            foreach (var path in Enumerable.Reverse(p.files).Select(f => f.path).Concat(ours.Keys.Select(k => k.Substring(0, k.Length - 65))).Distinct().ToList())
             {
-                string to = At(f.path);
-                if (!Same(to, f)) continue;                   // changed since: not ours any more
+                string to = At(path);
+                if (!IsOurs(path, ours, out v)) continue;     // changed since: not ours any more
                 Delete(to);
                 if (File.Exists(to + ViseBackup)) File.Move(to + ViseBackup, to);
             }
@@ -526,7 +704,7 @@ namespace BumMods
 
         public void Pause(Package p)
         {
-            foreach (var f in p.files.Where(x => x.path.EndsWith(".asi") && File.Exists(At(x.path))))
+            foreach (var f in p.files.Where(x => HasVersion(x) && Ours(p) && File.Exists(At(x.path))).ToList())
                 try { Delete(At(f.path) + Off); File.Move(At(f.path), At(f.path) + Off); }
                 catch (Exception e) { throw Plain(e, At(f.path)); }
             Config.Log("paused " + p.id + " in " + Dir);
@@ -607,6 +785,70 @@ namespace BumMods
                 });
                 Delete(f + EffectsBackup);
             }
+        }
+    }
+
+    // ------------------------------------------------------------ a newer VISE, from its own author's releases
+
+    public class ViseRelease
+    {
+        public string version, url, sha256;
+
+        const string Api = "https://api.github.com/repos/letilav0/VISE/releases/latest", From = "https://github.com/letilav0/VISE/releases/download/";
+
+        // The newest finished release, or null when there is nothing to be had.
+        public static ViseRelease Latest()
+        {
+            try
+            {
+                var j = (Dictionary<string, object>)new JavaScriptSerializer { MaxJsonLength = 8 << 20 }.DeserializeObject(Encoding.UTF8.GetString(Net.Fetch(Api, 12000, 8 << 20)));
+                if ((bool)j["draft"] || (bool)j["prerelease"]) return null;
+                string v = ((string)j["tag_name"]).TrimStart('v'); Version n;
+                if (!Version.TryParse(v, out n)) return null;
+                foreach (Dictionary<string, object> a in (object[])j["assets"])
+                {
+                    if ((string)a["name"] != "VISE-Runner-Bundle-" + v + "-windows-x64.zip") continue;
+                    string sha = a["digest"] as string, url = (string)a["browser_download_url"];
+                    if (sha == null || !sha.StartsWith("sha256:") || sha.Length != 71 || !url.StartsWith(From)) return null;
+                    return new ViseRelease { version = v, url = url, sha256 = sha.Substring(7) };
+                }
+            }
+            catch (Exception e) { Config.Log("VISE: " + e.Message); }
+            return null;
+        }
+
+        // The same files the app installs, plus the profiles of newer game builds. Throws when the release is put together differently.
+        public Dictionary<string, byte[]> Files(Package p)
+        {
+            string kept = Path.Combine(Config.Folder, "files", sha256);
+            byte[] zip = File.Exists(kept) ? File.ReadAllBytes(kept) : null;
+            if (zip == null || Pack.Sha(zip) != sha256)
+            {
+                try { zip = Net.Fetch(url, 60000, 150 << 20); }
+                catch (WebException) { throw new UserException("Không tải được VISE mới. Hãy kiểm tra mạng rồi bấm Thử lại."); }
+                if (Pack.Sha(zip) != sha256) throw new UserException("File VISE tải về bị lỗi. Hãy bấm Thử lại sau ít phút.");
+                Directory.CreateDirectory(Path.GetDirectoryName(kept));
+                File.WriteAllBytes(kept, zip);
+            }
+            var got = new Dictionary<string, byte[]>(); string about = "";
+            using (var z = new ZipArchive(new MemoryStream(zip)))
+                foreach (var e in z.Entries)
+                {
+                    string n = e.FullName.Replace('\\', '/'); int cut = n.IndexOf('/');
+                    n = n.Substring(cut + 1);                 // everything is in one folder
+                    bool profile = n.StartsWith("profiles/") && n.EndsWith(".json") && n.IndexOf('/', 9) < 0 && !n.Contains("..");
+                    if (!profile && n != "vise-bundle.json" && !p.files.Any(f => f.path == n)) continue;
+                    if (e.Length > 64 << 20) throw new UserException("File tải về lớn bất thường.");
+                    using (var s = e.Open()) using (var m = new MemoryStream())
+                    {
+                        s.CopyTo(m);
+                        if (n == "vise-bundle.json") about = Encoding.UTF8.GetString(m.ToArray()); else got[n] = m.ToArray();
+                    }
+                }
+            bool fits = p.files.All(f => got.ContainsKey(f.path)) && System.Text.RegularExpressions.Regex.IsMatch(about, "\"abi\"\\s*:\\s*\"1\\.") &&
+                Encoding.GetEncoding(28591).GetString(got["vise_core.dll"]).Contains("vise_core_get_ui_bridge");
+            if (!fits) throw new UserException("VISE " + version + " đóng gói khác các bản trước nên app chưa tự cài được. Mod vẫn chạy với bản đang có.");
+            return got;
         }
     }
 

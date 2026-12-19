@@ -1,12 +1,12 @@
 {
  "schema": 1,
- "serial": 4,
+ "serial": 6,
  "app": {
-  "version": "1.0.0",
-  "url": "files/BumMods-1.0.0.exe",
-  "sha256": "843a5987259fb168e7a073afde8fd2f2e4bd18415c66c74f8fd138d15811fa88",
-  "size": 5873152,
-  "notes": "Bản đầu tiên"
+  "version": "1.1.0",
+  "url": "files/BumMods-1.1.0.exe",
+  "sha256": "02e0f13aa274904dab42aeb2e62852762a1d027276d461d19998e2d4867bea8c",
+  "size": 11555328,
+  "notes": "Thêm mod Bộ màu chân thật, tự cập nhật VISE, sửa lỗi app không nhận được bản mới"
  },
  "packages": [
   {
@@ -188,6 +188,144 @@
       "Dải tối trên và dưới màn hình",
       "Phần tối khi ngắm súng hoặc chạy nhanh"
      ]
+    }
+   ]
+  },
+  {
+   "id": "colour",
+   "name": "Bộ màu chân thật",
+   "version": "1.0.0",
+   "icon": "sun",
+   "needs": [
+    "vise",
+    "hub"
+   ],
+   "category": "Đồ họa",
+   "art": {
+    "url": "files/colour-e8512ee1.jpg",
+    "sha256": "e8512ee11af0088a8f3faabdaed9a3af6637e8f8f35cbe9c02e7e96703b27f8d",
+    "size": 55804
+   },
+   "tagline": "Màu như phim: cảnh có chiều sâu, cây cỏ tự nhiên, trời trong. Bật tắt bằng F12.",
+   "changes": [
+    "Hai kiểu màu: Như phim và Tươi sáng",
+    "Chỉnh ngay trong bảng F3, thấy kết quả liền"
+   ],
+   "features": [
+    {
+     "title": "HAI KIỂU MÀU",
+     "items": [
+      "Như phim: tông ấm, bóng đổ sâu, cây cỏ trầm như ngoài đời",
+      "Tươi sáng: hình sáng, trời và biển xanh, cây tươi",
+      "Đổi nhanh bằng Shift+F12, bật tắt bằng F12"
+     ]
+    },
+    {
+     "title": "CHỈNH THEO Ý BẠN",
+     "items": [
+      "Độ sáng, tương phản, đậm nhạt, lạnh ấm trong bảng F3",
+      "Ban đêm tự nhẹ tay để không bị tối thêm",
+      "Da người và mây trắng được giữ tự nhiên"
+     ]
+    },
+    {
+     "title": "AN TOÀN",
+     "items": [
+      "Không sửa file gốc của game, gỡ là về như cũ",
+      "Game không mở được hai lần liền thì mod tự tắt",
+      "Dùng ReShade 6.9.1 của crosire (giấy phép BSD-3)"
+     ]
+    }
+   ],
+   "files": [
+    {
+     "path": "dxgi.dll",
+     "url": "files/dxgi-1.0.0.dll",
+     "sha256": "82fb85887056c5290043b666393d013d6b8209d079b282df995156e9de5d54df",
+     "size": 185856,
+     "mark": "handed over, largest low block"
+    },
+    {
+     "path": "ReShade64.dll",
+     "url": "files/ReShade64-1.0.0.dll",
+     "sha256": "6a8c5eef0e68edc7cbc97d5bb215a765345bf02d945d2fd16d7807f77cc4a5a5",
+     "size": 5395736
+    },
+    {
+     "path": "reshade-shaders/Shaders/BumReal.fx",
+     "url": "files/BumReal-1.0.0.fx",
+     "sha256": "52cdd8069fb137be06b9ca7140a9da251589530ba0789a492ba12d0c3f9abfc1",
+     "size": 12233
+    },
+    {
+     "path": "reshade-shaders/Shaders/ReShade.fxh",
+     "url": "files/ReShade-1.0.0.fxh",
+     "sha256": "6dabfbbaf968c3871905d2ea17f96572ff7b1cec01310b5d0e5252b66b30174f",
+     "size": 4250
+    },
+    {
+     "path": "reshade-presets/1 Bum Nhu phim.ini",
+     "url": "files/1-Bum-Nhu-phim-1.0.0.ini",
+     "sha256": "dc55350fd12137927952194c4f7ad2a7a476e235bb4ededd7743985a917cf627",
+     "size": 312,
+     "keep": true
+    },
+    {
+     "path": "reshade-presets/2 Bum Tuoi sang.ini",
+     "url": "files/2-Bum-Tuoi-sang-1.0.0.ini",
+     "sha256": "e97c4b63b94c771d493a1fb18f9c93a386594b0be6614df55b5c1844ef554397",
+     "size": 312,
+     "keep": true
+    },
+    {
+     "path": "ReShade.ini",
+     "url": "files/ReShade-1.0.0.ini",
+     "sha256": "24ed64dba7a6b18d19963e434a9506b7b2b0ce41ad169006721e4886caba5eb7",
+     "size": 541,
+     "keep": true
+    },
+    {
+     "path": "plugins/BumMenu/bomau.menu",
+     "url": "files/bomau-1.0.0.menu",
+     "sha256": "1f81aa1a1cebe1610cc7f23448a1c1aab381f649928917e5608e29c35556f9b8",
+     "size": 742
+    },
+    {
+     "path": "plugins/BumShade.ini",
+     "url": "files/BumShade-1.0.0.ini",
+     "sha256": "0f9c803e3fdce49c8f75c759ebd0e0288956253579995969e29eaf86108256aa",
+     "size": 108,
+     "keep": true
+    },
+    {
+     "path": "licenses/ReShade.txt",
+     "url": "files/ReShade-1.0.0.txt",
+     "sha256": "237ded5b8344f820113efab1e65e91e1f159d9202c5b4856606a0590d3ffdab0",
+     "size": 1481
+    }
+   ],
+   "data": [
+    "plugins/BumShade.ini",
+    "reshade-presets/1 Bum Nhu phim.ini",
+    "reshade-presets/2 Bum Tuoi sang.ini"
+   ],
+   "made": [
+    "ReShade.ini",
+    "ReShade2.ini",
+    "ReShade.log",
+    "ReShade.log1",
+    "BumShade.log",
+    "BumShade.thu",
+    "reshade-shaders/Cache/reshade-BumReal-*"
+   ],
+   "stopped": {
+    "path": "BumShade.thu",
+    "text": "Game không mở được hai lần liền nên bộ màu đã tự tắt để bạn chơi bình thường. Bấm Bật lại để thử lần nữa."
+   },
+   "warnings": [
+    {
+     "without": "VirtualAlloc2",
+     "text": "Bản game trên máy này chưa dùng được bộ màu. Mod sẽ tự nằm yên, game vẫn chạy bình thường."
     }
    ]
   }

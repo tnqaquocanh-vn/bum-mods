@@ -21,9 +21,9 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("Bum Mods - cài và cập nhật mod GTA VI")]
 [assembly: AssemblyProduct("Bum Mods")]
 [assembly: AssemblyCompany("Bum")]
-[assembly: AssemblyCopyright("Mod phát triển bởi Bum. Kèm VISE 0.7.1 của letilav0 (giấy phép MIT)")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyCopyright("Mod phát triển bởi Bum. Kèm VISE của letilav0 (giấy phép MIT) và ReShade của crosire (giấy phép BSD-3)")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace BumMods
 {
@@ -43,6 +43,9 @@ namespace BumMods
         Catalog catalog = Pack.BuiltIn();
         List<Game> games = new List<Game>();
         Dictionary<string, State> states = new Dictionary<string, State>();
+        ViseRelease vise;                                     // the newest one, when known
+        string viseBad;                                       // could not be used; not tried again until the app is opened anew
+        Dictionary<string, string> viseNow = new Dictionary<string, string>();   // game folder -> version, null when not ours
         bool busy, online, quitting, searching;
         string error;                                         // shown until the next try
         bool needAdmin;
@@ -108,6 +111,9 @@ namespace BumMods
             F<Button>("AddGame").Click += (s, e) => PickGame();
             var auto = F<CheckBox>("AutoUpdate"); auto.IsChecked = config.autoUpdate;
             auto.Click += (s, e) => { config.autoUpdate = auto.IsChecked == true; config.Save(); };
+            var va = F<CheckBox>("ViseAuto"); va.IsChecked = config.viseAuto;
+            va.Click += async (s, e) => { config.viseAuto = va.IsChecked == true; config.Save(); if (!config.viseAuto) vise = null; ShowVise(); if (config.viseAuto) await Check(); };
+            F<Button>("ViseBack").Click += async (s, e) => await ViseBack();
             var back = F<CheckBox>("Background"); back.IsChecked = config.background;
             back.Click += (s, e) => { config.background = back.IsChecked == true; config.Save(); tray.Visible = config.background; WithWindows(config.background); };
             BuildHelp();
@@ -159,7 +165,7 @@ namespace BumMods
                 v.Visibility = p == n ? Visibility.Visible : Visibility.Collapsed;
                 if (p == n) v.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
             }
-            if (n == "Settings") ShowGames();
+            if (n == "Settings") { ShowGames(); ShowVise(); }
             if (n == "One") F<ScrollViewer>("PageOne").ScrollToTop();
         }
 
@@ -253,7 +259,8 @@ namespace BumMods
                 return s.Contains(State.Paused) ? State.Paused : s.Contains(State.Update) ? State.Update
                      : s.Contains(State.Current) ? State.Current : State.None;
             }));
-            Show();
+            viseNow = await Task.Run(() => g.ToDictionary(x => x.Dir, x => x.ViseVersion(c.Find("vise")), StringComparer.OrdinalIgnoreCase));
+            Show(); ShowVise();
         }
 
         bool HasMods { get { return catalog.Shown.Any(p => S(p) != State.None); } }
@@ -268,14 +275,25 @@ namespace BumMods
             }
         }
 
-        async Task Check()
+        // Copies of the game whose VISE came from us and is older than the newest release.
+        List<Game> ViseTodo
+        {
+            get
+            {
+                Version n, h;
+                if (vise == null || vise.version == viseBad || config.viseSkip.Contains(vise.version) || catalog.viseSkip.Contains(vise.version) || !Version.TryParse(vise.version, out n)) return new List<Game>();
+                return games.Where(g => viseNow.ContainsKey(g.Dir) && viseNow[g.Dir] != null && Version.TryParse(viseNow[g.Dir], out h) && h < n).ToList();
+            }
+        }
+
+        async Task Check(bool asked = false)
         {
             if (busy) return;
-            bool on = false; Catalog c = null;
-            await Task.Run(() => c = Pack.Newest(out on));
+            bool on = false; Catalog c = null; ViseRelease v = null;
+            await Task.Run(() => { c = Pack.Newest(out on); if (config.viseAuto) v = ViseRelease.Latest(); });
             if (busy) return;
-            catalog = c; online = on;
-            if (SelfUpdate.Wanted(c) && config.autoUpdate)
+            catalog = c; online = on; if (v != null) vise = v;
+            if (SelfUpdate.Wanted(c) && (config.autoUpdate || asked))
             {
                 busy = true; Working("Đang cập nhật app…", "App sẽ tự mở lại sau vài giây.", 0.5);
                 try { await Task.Run(() => SelfUpdate.Apply(c)); busy = false; Restart(); return; }
@@ -284,15 +302,22 @@ namespace BumMods
             }
             await Look();
             await Compat();
-            var todo = Outdated;
-            if (todo.Count == 0) return;
+            var todo = Outdated; var vt = ViseTodo;
+            if (todo.Count == 0 && vt.Count == 0) return;
+            string what = Names(todo, vt.Count > 0);
             if (config.autoUpdate) await Update(true);
-            string what = string.Join(", ", todo.Where(p => !p.hidden).Select(p => p.name));
-            if (!W.IsVisible && tray.Visible && what != "" && told != c.serial.ToString())
+            if (!W.IsVisible && tray.Visible && what != "" && told != what + c.serial)
             {
-                told = c.serial.ToString();
-                tray.ShowBalloonTip(8000, "Bum Mods", Outdated.Count == 0 ? "Đã cập nhật: " + what : "Có bản mới: " + what + ". Tắt game là app tự cài.", Forms.ToolTipIcon.None);
+                told = what + c.serial;
+                tray.ShowBalloonTip(8000, "Bum Mods", Outdated.Count == 0 && ViseTodo.Count == 0 ? "Đã cập nhật: " + what : "Có bản mới: " + what + ". Tắt game là app tự cài.", Forms.ToolTipIcon.None);
             }
+        }
+
+        string Names(List<Package> what, bool withVise)
+        {
+            var n = what.Where(p => !p.hidden).Select(p => p.name).ToList();
+            if (withVise) n.Add("VISE " + vise.version);
+            return n.Count == 0 ? what.Count == 0 ? "" : "bảng F3" : string.Join(", ", n);
         }
 
         // Mods known not to fit this build of Vodka are switched off until a version that fits is out.
@@ -370,22 +395,61 @@ namespace BumMods
         }
         Func<Task> retry;
 
-        Task InstallSome(List<Package> what)
+        async Task InstallSome(List<Package> what)
+        {
+            await InstallOnly(what);
+            if (done == null || !config.autoUpdate || ViseTodo.Count == 0) return;
+            string good = done;                               // VISE came along with the mod: straight to its newest version
+            await Update(true);
+            if (error == null && waiting == null) { done = good; Show(); }
+        }
+
+        Task InstallOnly(List<Package> what)
         {
             var c = catalog; var g = games;
             string names = string.Join(", ", what.Where(p => !p.hidden).Select(p => p.name));
+            // Replacing a file of somebody else's mod only when this very mod was asked for.
             return Do("Đang cài mod…", "cài " + names, "Đã cài xong. Mở game rồi bấm F3 để xem bảng chỉnh.", () => InstallSome(what),
-                what.SelectMany(p => g.Where(x => x.BlockedBy(p) == null).Select(x => (Action)(() => x.Install(c, p)))).ToList());
+                what.SelectMany(p => g.Where(x => x.BlockedBy(p) == null && (what.Count == 1 || x.Clash(p) == null)).Select(x => (Action)(() => x.Install(c, p)))).ToList());
         }
 
-        Task Update(bool quiet)
+        async Task Update(bool quiet)
         {
-            var c = catalog; var g = games; var what = Outdated;
-            string names = string.Join(", ", what.Where(p => !p.hidden).Select(p => p.name));
-            if (names == "") names = "bảng F3";
-            return Do("Đang cập nhật…", "cập nhật " + names, "Đã cập nhật: " + names + ".", () => Update(quiet),
+            var c = catalog; var g = games; var what = Outdated; var vt = ViseTodo; var v = vise; var vp = c.Find("vise");
+            string names = Names(what, vt.Count > 0);
+            var after = new List<Action>();
+            if (vt.Count > 0)
+            {
+                Dictionary<string, byte[]> files = null;
+                after.Add(() => { if (vt.Any(x => x.Running)) throw new GameOpenException(); try { files = v.Files(vp); } catch (UserException e) { if (!quiet) throw; Config.Log(e.Message); viseBad = v.version; } });
+                after.AddRange(vt.Select(x => (Action)(() => { if (files != null) x.SetVise(vp, v.version, files); })));
+            }
+            await Do("Đang cập nhật…", "cập nhật " + names, "Đã cập nhật: " + names + ".", () => Update(quiet),
                 what.SelectMany(p => g.Where(x => x.StateOf(p) == State.Update || (p.hidden && c.Shown.Any(m => m.needs.Contains(p.id) && x.StateOf(m) != State.None)))
-                    .Select(x => (Action)(() => x.Install(c, p)))).ToList());
+                    .Select(x => (Action)(() => x.Install(c, p)))).Concat(after).ToList());
+            if (vt.Count > 0 && viseBad == v.version && done != null) { done = null; Show(); }
+        }
+
+        // Back to the version the mods were made with; the newer one is not offered again.
+        Task ViseBack()
+        {
+            var c = catalog; var p = c.Find("vise"); var g = games.Where(x => viseNow.ContainsKey(x.Dir) && viseNow[x.Dir] != null && viseNow[x.Dir] != p.version).ToList();
+            return Do("Đang đổi VISE…", "đổi VISE", "Đã dùng lại VISE " + p.version + ". App sẽ chờ bản VISE mới hơn rồi mới cập nhật tiếp.", ViseBack,
+                g.Select(x => (Action)(() =>
+                {
+                    string was = x.ViseVersion(p);
+                    x.SetVise(p, p.version, p.files.ToDictionary(f => f.path, f => Pack.Content(f)));
+                    if (was != null && !config.viseSkip.Contains(was)) { config.viseSkip.Add(was); config.Save(); }
+                })).ToList());
+        }
+
+        void ShowVise()
+        {
+            var have = viseNow.Values.Where(v => v != null).Distinct().ToList(); string mine = catalog.Find("vise").version;
+            bool others = games.Any(g => g.HasVise && (!viseNow.ContainsKey(g.Dir) || viseNow[g.Dir] == null));
+            F<TextBlock>("ViseText").Text = (have.Count == 0 ? "" : "Đang dùng VISE " + string.Join(" và ", have) + ".") + (vise == null || have.Count == 0 ? "" : ViseTodo.Count > 0 ? " Có bản " + vise.version + "." : have.Contains(vise.version) ? " Đây là bản mới nhất." : "") +
+                (others ? (have.Count == 0 ? "" : "\n") + "Có bản game dùng VISE đi kèm launcher hoặc do bạn tự cài. App không thay bản đó, hãy cập nhật từ launcher." : "") + (have.Count == 0 && !others ? "Chưa có VISE. App tự cài cùng mod đầu tiên." : "");
+            F<Button>("ViseBack").Visibility = have.Any(v => v != mine) ? Visibility.Visible : Visibility.Collapsed;
         }
 
         Task RemoveSome(Package p, bool data)
@@ -478,23 +542,23 @@ namespace BumMods
             track.Visibility = Visibility.Collapsed;
             F<Border>("Bar").BeginAnimation(FrameworkElement.WidthProperty, null);
             F<Border>("Bar").Width = 0;
-            var outdated = Outdated;
+            var outdated = Outdated; bool newVise = ViseTodo.Count > 0;
             if (error != null && needAdmin) Hero("Cần Windows cho phép", error, "CHO PHÉP VÀ LÀM TIẾP", AsAdmin);
             else if (error != null) Hero("Chưa xong", error, games.Count == 0 ? "CHỌN THƯ MỤC GAME" : "THỬ LẠI", async () => { if (games.Count == 0) PickGame(); else if (retry != null) await retry(); else { error = null; await Look(); } });
             else if (games.Count == 0) Hero("Chưa tìm thấy game", "Máy này chưa có Vodka hoặc Larp, hoặc game nằm ở chỗ lạ. Bạn hãy chỉ cho app thư mục hay mở game.", "CHỌN THƯ MỤC GAME", PickGame, "Tìm lại", async () => await Search());
             else if (waiting != null) Hero("Hãy tắt game trước", "Game đang mở nên chưa " + waitingFor + " được. Bạn chỉ cần tắt game, app sẽ tự làm tiếp.", null, null, "Để sau", () => { waiting = null; Show(); });
             else if (!HasMods) Hero(done ?? "Sẵn sàng cài mod", "App đã tìm thấy game. Bấm nút bên dưới, mọi thứ còn lại app tự lo.", "CÀI TẤT CẢ", async () => await InstallSome(catalog.Shown.ToList()));
-            else if (outdated.Count > 0)
+            else if (outdated.Count > 0 || newVise)
             {
-                string n = string.Join(", ", outdated.Where(p => !p.hidden).Select(p => p.name));
-                Hero("Có bản cập nhật", (n == "" ? "Bảng chỉnh F3" : n) + " có bản mới.", "CẬP NHẬT NGAY", async () => await Update(false));
+                string n = Names(outdated, newVise);
+                Hero("Có bản cập nhật", char.ToUpper(n[0]) + n.Substring(1) + " có bản mới.", "CẬP NHẬT NGAY", async () => await Update(false));
             }
             else
             {
-                var missing = catalog.Shown.Where(p => S(p) == State.None).ToList();
+                var missing = catalog.Shown.Where(p => S(p) == State.None && games.Any(g => g.Clash(p) == null && g.BlockedBy(p) == null)).ToList();
                 Hero("Mọi thứ đã sẵn sàng", (done ?? "Mod đang ở bản mới nhất. Vào game bấm F3 để mở bảng chỉnh.") + (online ? "" : "\nApp chưa kết nối được nơi chứa bản mới, lát nữa sẽ tự thử lại."),
                     missing.Count > 0 ? "CÀI MOD CÒN LẠI" : null, async () => await InstallSome(missing),
-                    "Kiểm tra cập nhật", async () => { Head.Text = "Đang kiểm tra…"; done = null; await Check(); });
+                    "Kiểm tra cập nhật", async () => { Head.Text = "Đang kiểm tra…"; done = null; viseBad = null; await Check(true); });
             }
         }
 
@@ -528,6 +592,8 @@ namespace BumMods
         {
             var s = S(p);
             string note = string.Join("\n", games.Select(g => g.BlockedBy(p)).Where(x => x != null).Distinct());
+            string stopped = games.Select(g => g.Stopped(p)).FirstOrDefault(x => x != null), clash = s == State.None ? games.Select(g => g.Clash(p)).FirstOrDefault(x => x != null) : null;
+            if (note == "") note = stopped ?? clash ?? "";
             // A hint for one copy of the game says nothing when another is fine.
             if (note == "" && games.All(g => g.Warnings(p).Any())) note = string.Join("\n", games.SelectMany(g => g.Warnings(p)).Distinct());
             var a = Art(p);
@@ -535,10 +601,10 @@ namespace BumMods
             {
                 Id = p.id, Name = p.name, Tagline = p.tagline, Category = p.category ?? "Khác", Now = s, Free = !busy && games.Count > 0, Note = note, Art = a,
                 Icon = Geometry.Parse(Icons[Icons.ContainsKey(p.icon ?? "") ? p.icon : "box"]), IconShown = a == NoArt ? Visibility.Visible : Visibility.Collapsed,
-                Status = s == State.None ? "Chưa cài" : s == State.Update ? "Có bản " + p.version : s == State.Paused ? "Tạm tắt" : "Đã cài " + (games.Select(g => g.InstalledVersion(p)).FirstOrDefault(v => v != null) ?? p.version),
+                Status = stopped != null ? "Đã tự tắt" : s == State.None ? "Chưa cài" : s == State.Update ? "Có bản " + p.version : s == State.Paused ? "Tạm tắt" : "Đã cài " + (games.Select(g => g.InstalledVersion(p)).FirstOrDefault(v => v != null) ?? p.version),
                 ChipBack = Rgb(s == State.Current ? "#E0124534" : s == State.None ? "#D0332A4A" : "#E65A3512"), ChipText = Rgb(s == State.Current ? "#8CF2C6" : s == State.None ? "#E2DDEC" : "#FFD09A"),
-                Action = s == State.Update ? "Cập nhật" : "Cài", ActionShown = s == State.None || s == State.Update ? Visibility.Visible : Visibility.Collapsed,
-                OpenShown = s == State.None || s == State.Update ? Visibility.Collapsed : Visibility.Visible
+                Action = stopped != null ? "Bật lại" : s == State.Update ? "Cập nhật" : "Cài", ActionShown = stopped != null || s == State.None || s == State.Update ? Visibility.Visible : Visibility.Collapsed,
+                OpenShown = stopped != null || s == State.None || s == State.Update ? Visibility.Collapsed : Visibility.Visible
             };
         }
 
@@ -619,6 +685,8 @@ namespace BumMods
                 new[] { "Cập nhật", "App tự kiểm tra mỗi khi mở. Có bản mới thì app tự cài khi game đang tắt." },
                 new[] { "App báo hãy tắt game", "Windows không cho thay file khi game đang chạy. Bạn chỉ cần tắt game, app sẽ tự làm tiếp." },
                 new[] { "Gỡ mod hoặc khôi phục", "Bấm vào thẻ mod rồi bấm Gỡ mod, hoặc vào Thiết lập rồi bấm Khôi phục về như cũ." },
+                new[] { "Bộ màu", "Trong game bấm F12 để bật hoặc tắt, Shift+F12 để đổi kiểu. Muốn sáng hơn hay ấm hơn thì chỉnh trong bảng F3." },
+                new[] { "VISE là gì", "Phần nền giúp mod chạy được trong game, do tác giả letilav0 làm. App tự cài và tự cập nhật. Nếu bản mới làm game lỗi, vào Thiết lập bấm Dùng lại bản cũ." },
                 new[] { "Bấm F3 không thấy bảng", "Tắt hẳn game rồi mở lại. Nếu vẫn không có, mở app và bấm Kiểm tra cập nhật." } };
             foreach (var h in all)
             {
@@ -643,7 +711,7 @@ namespace BumMods
         // For checking the look: draws the window into a picture.
         public void Shoot(string file, string page)
         {
-            if (page == "One") { one = "vehiclehud"; ShowOne(); Page("One"); } else F<RadioButton>("Nav" + (page == "Ask" ? "Settings" : page)).IsChecked = true;
+            if (page.StartsWith("One")) { one = page.Length > 3 ? page.Substring(4) : "vehiclehud"; ShowOne(); Page("One"); } else F<RadioButton>("Nav" + (page == "Ask" ? "Settings" : page)).IsChecked = true;
             if (page == "Ask") AskRestore();
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) };
             t.Tick += (s, e) =>
@@ -705,8 +773,16 @@ namespace BumMods
                 if (a[1] == "install") foreach (var p in what) g.Install(c, p);
                 else if (a[1] == "remove") foreach (var p in what) g.Remove(c, p, data);
                 else if (a[1] == "restore") g.Restore(c, data);
+                else if (a[1] == "vise")
+                {
+                    var r = ViseRelease.Latest(); var vp = c.Find("vise");
+                    log.Add("newest VISE " + (r == null ? "?" : r.version) + ", here " + (g.ViseVersion(vp) ?? "not ours"));
+                    if (r != null) g.SetVise(vp, r.version, r.Files(vp));
+                }
+                else if (a[1] == "viseback") { var vp = c.Find("vise"); g.SetVise(vp, vp.version, vp.files.ToDictionary(f => f.path, f => Pack.Content(f))); }
+                log.Add("vise " + (g.ViseVersion(c.Find("vise")) ?? "not ours"));
                 log.Add("starter " + (Finder.Starter(a[2]) ?? "?")); log.Add("serial " + c.serial + (online ? " online" : " offline"));
-                foreach (var p in c.packages) log.Add(p.id + " " + g.StateOf(p) + " " + g.InstalledVersion(p) + (p.hidden ? "" : " warn:" + g.Warnings(p).Count() + " blocked:" + (g.BlockedBy(p) ?? "-")));
+                foreach (var p in c.packages) log.Add(p.id + " " + g.StateOf(p) + " " + g.InstalledVersion(p) + (p.hidden ? "" : " warn:" + g.Warnings(p).Count() + " blocked:" + (g.BlockedBy(p) ?? "-") + " clash:" + (g.Clash(p) != null) + " stopped:" + (g.Stopped(p) != null)));
             }
             catch (Exception e) { code = e is GameOpenException ? 2 : e is NeedAdminException ? 3 : 1; log.Add(e.GetType().Name + " " + e.Message); }
             File.WriteAllLines(Path.Combine(Config.Folder, "do.txt"), log);

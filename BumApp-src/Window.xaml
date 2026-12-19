@@ -246,6 +246,11 @@
             <StackPanel>
               <CheckBox x:Name="AutoUpdate" Style="{StaticResource Toggle}" Margin="0,14"><StackPanel><TextBlock Text="Tự cập nhật mod" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Có bản mới là app tự cài khi game đang tắt" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/></StackPanel></CheckBox>
               <Border Height="1" Background="{StaticResource Line}"/>
+              <CheckBox x:Name="ViseAuto" Style="{StaticResource Toggle}" Margin="0,14"><StackPanel><TextBlock Text="Tự cập nhật VISE" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="VISE là phần nền để mod chạy được. Có bản mới là app tải từ trang của tác giả VISE và tự cài" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/></StackPanel></CheckBox>
+              <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="ViseText" Foreground="{StaticResource Dim}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <Button x:Name="ViseBack" Grid.Column="1" Content="Dùng lại bản cũ" Style="{StaticResource Flat}" VerticalAlignment="Center" Visibility="Collapsed"/></Grid>
+              <Border Height="1" Background="{StaticResource Line}"/>
               <CheckBox x:Name="Background" Style="{StaticResource Toggle}" Margin="0,14"><StackPanel><TextBlock Text="Chạy ngầm cùng Windows" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="App nằm ở góc phải thanh tác vụ và báo cho bạn khi có bản mới" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/></StackPanel></CheckBox>
             </StackPanel>
           </Border>

@@ -1,5 +1,5 @@
 {
-  "appNotes": "Bản đầu tiên",
+  "appNotes": "Thêm mod Bộ màu chân thật, tự cập nhật VISE, sửa lỗi app không nhận được bản mới",
   "packages": [
     {
       "id": "vise",
@@ -154,6 +154,120 @@
             "Dải tối trên và dưới màn hình",
             "Phần tối khi ngắm súng hoặc chạy nhanh"
           ]
+        }
+      ]
+    },
+    {
+      "id": "colour",
+      "name": "Bộ màu chân thật",
+      "version": "1.0.0",
+      "icon": "sun",
+      "needs": [
+        "vise",
+        "hub"
+      ],
+      "category": "Đồ họa",
+      "art": "art/colour.jpg",
+      "tagline": "Màu như phim: cảnh có chiều sâu, cây cỏ tự nhiên, trời trong. Bật tắt bằng F12.",
+      "changes": [
+        "Hai kiểu màu: Như phim và Tươi sáng",
+        "Chỉnh ngay trong bảng F3, thấy kết quả liền"
+      ],
+      "features": [
+        {
+          "title": "HAI KIỂU MÀU",
+          "items": [
+            "Như phim: tông ấm, bóng đổ sâu, cây cỏ trầm như ngoài đời",
+            "Tươi sáng: hình sáng, trời và biển xanh, cây tươi",
+            "Đổi nhanh bằng Shift+F12, bật tắt bằng F12"
+          ]
+        },
+        {
+          "title": "CHỈNH THEO Ý BẠN",
+          "items": [
+            "Độ sáng, tương phản, đậm nhạt, lạnh ấm trong bảng F3",
+            "Ban đêm tự nhẹ tay để không bị tối thêm",
+            "Da người và mây trắng được giữ tự nhiên"
+          ]
+        },
+        {
+          "title": "AN TOÀN",
+          "items": [
+            "Không sửa file gốc của game, gỡ là về như cũ",
+            "Game không mở được hai lần liền thì mod tự tắt",
+            "Dùng ReShade 6.9.1 của crosire (giấy phép BSD-3)"
+          ]
+        }
+      ],
+      "files": [
+        {
+          "path": "dxgi.dll",
+          "from": "../ReShade-src/build/dxgi.dll",
+          "mark": "handed over, largest low block"
+        },
+        {
+          "path": "ReShade64.dll",
+          "from": "../ReShade-src/ReShade64.dll"
+        },
+        {
+          "path": "reshade-shaders/Shaders/BumReal.fx",
+          "from": "../ReShade-src/BumReal.fx"
+        },
+        {
+          "path": "reshade-shaders/Shaders/ReShade.fxh",
+          "from": "../ReShade-src/ReShade.fxh"
+        },
+        {
+          "path": "reshade-presets/1 Bum Nhu phim.ini",
+          "from": "../ReShade-src/presets/1 Bum Nhu phim.ini",
+          "keep": true
+        },
+        {
+          "path": "reshade-presets/2 Bum Tuoi sang.ini",
+          "from": "../ReShade-src/presets/2 Bum Tuoi sang.ini",
+          "keep": true
+        },
+        {
+          "path": "ReShade.ini",
+          "from": "../ReShade-src/ReShade.ini",
+          "keep": true
+        },
+        {
+          "path": "plugins/BumMenu/bomau.menu",
+          "from": "../ReShade-src/menu/bomau.menu"
+        },
+        {
+          "path": "plugins/BumShade.ini",
+          "from": "../ReShade-src/menu/BumShade.ini",
+          "keep": true
+        },
+        {
+          "path": "licenses/ReShade.txt",
+          "from": "../ReShade-src/LICENSE-ReShade.txt"
+        }
+      ],
+      "data": [
+        "plugins/BumShade.ini",
+        "reshade-presets/1 Bum Nhu phim.ini",
+        "reshade-presets/2 Bum Tuoi sang.ini"
+      ],
+      "made": [
+        "ReShade.ini",
+        "ReShade2.ini",
+        "ReShade.log",
+        "ReShade.log1",
+        "BumShade.log",
+        "BumShade.thu",
+        "reshade-shaders/Cache/reshade-BumReal-*"
+      ],
+      "stopped": {
+        "path": "BumShade.thu",
+        "text": "Game không mở được hai lần liền nên bộ màu đã tự tắt để bạn chơi bình thường. Bấm Bật lại để thử lần nữa."
+      },
+      "warnings": [
+        {
+          "without": "VirtualAlloc2",
+          "text": "Bản game trên máy này chưa dùng được bộ màu. Mod sẽ tự nằm yên, game vẫn chạy bình thường."
         }
       ]
     }

@@ -1,0 +1,195 @@
+{
+ "schema": 1,
+ "serial": 6,
+ "app": {
+  "version": "1.1.0",
+  "url": "files/BumMods-1.1.0.exe",
+  "sha256": "02e0f13aa274904dab42aeb2e62852762a1d027276d461d19998e2d4867bea8c",
+  "size": 11555328,
+  "notes": "Thêm mod Bộ màu chân thật, tự cập nhật VISE, sửa lỗi app không nhận được bản mới"
+ },
+ "packages": [
+  {
+   "id": "vise",
+   "name": "VISE",
+   "version": "0.7.1",
+   "hidden": true,
+   "files": [
+    {
+     "path": "profiles/1.0.2.1.json",
+     "url": "files/1.0.2.1-0.7.1.json",
+     "sha256": "4716aff968e8541f5920d983673c901961a6a1db96353110e928ff70d6bdfa22",
+     "size": 16974
+    },
+    {
+     "path": "profiles/natives.1.0.2.1.json",
+     "url": "files/natives.1.0.2.1-0.7.1.json",
+     "sha256": "2ae5631f14f1c71ba3309ec6371226841128af288c10c6068c3819b2e24e15fd",
+     "size": 910645
+    },
+    {
+     "path": "licenses/VISE.txt",
+     "url": "files/VISE-0.7.1.txt",
+     "sha256": "f2abfc0f7f7168ffc35149304d20099c85cbe78c48bd64dd51b91775611e0c15",
+     "size": 1086
+    },
+    {
+     "path": "licenses/vicehook.txt",
+     "url": "files/vicehook-0.7.1.txt",
+     "sha256": "1ba47b69dcb204cbc3471b184aedb20ef7c903fa9dae8d0b449a8246bd106868",
+     "size": 1197
+    },
+    {
+     "path": "vise_core.dll",
+     "url": "files/vise_core-0.7.1.dll",
+     "sha256": "f7773f6b41f012008325a9302d549e5e1e6465d2221fd6c7cbc540e8d0dd6688",
+     "size": 3145728
+    },
+    {
+     "path": "xinput1_4.dll",
+     "url": "files/xinput1_4-0.7.1.dll",
+     "sha256": "97cd3d0fd5914870e87814970fe469ccb1ce78a6ba43a357a30743767430e759",
+     "size": 141312
+    }
+   ]
+  },
+  {
+   "id": "hub",
+   "name": "Bảng F3 chung",
+   "version": "1.0.0",
+   "hidden": true,
+   "needs": [
+    "vise"
+   ],
+   "files": [
+    {
+     "path": "plugins/BumHub.asi",
+     "url": "files/BumHub-1.0.0.asi",
+     "sha256": "6354bed204a7ecca95b8d4ddbee5fb3f123029763a5f628624f494bb8757d7ff",
+     "size": 409600
+    }
+   ]
+  },
+  {
+   "id": "vehiclehud",
+   "name": "Đồng hồ xe",
+   "version": "1.3.1",
+   "icon": "gauge",
+   "needs": [
+    "vise",
+    "hub"
+   ],
+   "tagline": "Đồng hồ hiện đại cạnh bản đồ nhỏ, có ODO riêng cho từng chiếc xe.",
+   "changes": [
+    "Cài đặt nằm trong bảng F3 chung, chia mục rõ ràng",
+    "Chỉnh được bằng chuột",
+    "Tối ưu cập nhật ODO theo lô, giảm thao tác khóa dữ liệu trên mỗi frame"
+   ],
+   "files": [
+    {
+     "path": "plugins/VehicleHud.asi",
+     "url": "files/VehicleHud-1.3.1.asi",
+     "sha256": "b68f640391b2b1351e8d8ada08151f5ed6609389ab1d73c90a6945b72654c8a3",
+     "size": 450048
+    }
+   ],
+   "data": [
+    "plugins/VehicleHud.ini",
+    "plugins/VehicleHud_odo.txt",
+    "plugins/VehicleHud_odo.txt.bak"
+   ],
+   "category": "Xe cộ",
+   "art": {
+    "url": "files/vehiclehud-d867b44a.jpg",
+    "sha256": "d867b44a6eba18873a3898c1bd03a3b8bc61384d918db703341fbeb650db2ddf",
+    "size": 41369
+   },
+   "features": [
+    {
+     "title": "HIỂN THỊ",
+     "items": [
+      "Tốc độ, vòng tua, số, xăng và độ bền xe",
+      "Đổi kilomet hoặc dặm, số đã đi vẫn giữ",
+      "Chỉ hiện khi bạn ngồi trên xe"
+     ]
+    },
+    {
+     "title": "ODO VÀ XE",
+     "items": [
+      "ODO lưu theo biển số, lên lại xe cũ là chạy tiếp",
+      "Xe cướp đã đăng ký vẫn giữ số cũ",
+      "Xe của bạn không bao giờ bị xóa số"
+     ]
+    },
+    {
+     "title": "VỊ TRÍ VÀ MÀU SẮC",
+     "items": [
+      "Chỉnh kích thước, vị trí, độ đậm",
+      "Chọn màu trên vòng màu"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cleanview",
+   "name": "Đồ họa trong",
+   "version": "1.2.0",
+   "icon": "sun",
+   "needs": [
+    "vise",
+    "hub"
+   ],
+   "tagline": "Hình sáng, rõ, màu tươi. Bỏ viền tối, dải tối và lớp ám vàng.",
+   "changes": [
+    "Cài đặt nằm trong bảng F3 chung, chia mục rõ ràng",
+    "Chỉnh được bằng chuột"
+   ],
+   "files": [
+    {
+     "path": "plugins/CleanView.asi",
+     "url": "files/CleanView-1.2.0.asi",
+     "sha256": "50ba15a4ca0b78d076f54f8d60f1028f0e3dbaabcaee1402efa2127cafd82e3d",
+     "size": 376832
+    }
+   ],
+   "data": [
+    "plugins/CleanView.ini"
+   ],
+   "effectsOff": [
+    "vignette",
+    "aim_vignette",
+    "dark_edges"
+   ],
+   "warnings": [
+    {
+     "without": "larp_mod_host",
+     "text": "Bản Vodka trên máy này chưa cho mod chỉnh màu, nên chỉ bỏ được viền tối và dải tối."
+    }
+   ],
+   "category": "Đồ họa",
+   "art": {
+    "url": "files/cleanview-f3f1ec1c.jpg",
+    "sha256": "f3f1ec1ca981485c9f47907c935f79b3def903c076562ed2ab034d16f5efa398",
+    "size": 40795
+   },
+   "features": [
+    {
+     "title": "MÀU VÀ ĐỘ SÁNG",
+     "items": [
+      "Bớt ám vàng ban ngày",
+      "Tăng sáng riêng cho ngày và đêm",
+      "Màu tươi hơn, màu đen vẫn đen"
+     ]
+    },
+    {
+     "title": "BỎ HIỆU ỨNG TỐI",
+     "items": [
+      "Viền tối ở bốn góc",
+      "Dải tối trên và dưới màn hình",
+      "Phần tối khi ngắm súng hoặc chạy nhanh"
+     ]
+    }
+   ]
+  }
+ ]
+}

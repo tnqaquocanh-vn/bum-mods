@@ -34,13 +34,23 @@ Thêm một mục vào `packages` trong `mods.json`:
 - `files`: `path` là nơi đặt trong thư mục game, `from` là file trên máy này
 - `data`: file của người chơi, app chỉ xóa khi họ tự chọn
 
-Đường dẫn chỉ được nằm trong `plugins/`, `scripts/`, `profiles/`, `licenses/`.
+- `keep: true` ở một file: người chơi chỉnh được file đó, app không ghi đè khi họ đã sửa
+- `mark` ở file đầu tiên: dòng chữ chỉ có trong file của mình, dùng khi tên file có thể trùng với mod khác (như `dxgi.dll`)
+- `made`: file mod tự sinh ra lúc chạy, app xóa khi gỡ
+
+Đường dẫn chỉ được nằm trong `plugins/`, `scripts/`, `profiles/`, `licenses/`, `reshade-presets/`, `reshade-shaders/`. Vài file của ReShade được đặt cạnh game, danh sách ở hàm `Check` trong `Core.cs`.
 
 ## 3. Phát hành
 
 1. Sửa mod thì tăng `version` trong `mods.json` và trong `plugin.rc` của mod đó. Sửa app thì tăng hai dòng `AssemblyVersion` và `AssemblyFileVersion` trong `App.cs`.
 2. Chạy `build.ps1`. Script sẽ báo lỗi nếu file đổi mà quên tăng số bản.
-3. Đẩy toàn bộ thư mục `release` lên kho GitHub. App của mọi người tự thấy bản mới.
+3. Đẩy toàn bộ thư mục `BumApp-src/release` lên kho GitHub. App từ bản 1.1 đọc danh mục ở đó và tự thấy bản mới.
+
+Không xóa `catalog.json` và `files/` ở gốc kho: app 1.0 chỉ đọc chỗ đó để lên bản mới. Không xóa `.gitattributes`: thiếu nó git sẽ đổi ký tự xuống dòng, file không còn khớp SHA-256 và app từ chối cài.
+
+## VISE
+
+App tự lấy bản VISE mới nhất từ trang phát hành của letilav0 cho những nơi do app cài VISE. Nếu một bản VISE làm hỏng mod, thêm số bản vào `viseSkip` trong `mods.json` (ví dụ `"viseSkip": ["0.9.1"]`) rồi phát hành, app sẽ bỏ qua bản đó.
 
 ## 4. Khi Vodka ra bản mới làm hỏng một mod
 
