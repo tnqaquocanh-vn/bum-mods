@@ -1,7 +1,7 @@
 #pragma code_page(65001)
 #include <winres.h>
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,3,0,0
+FILEVERSION 1,3,1,0
 PRODUCTVERSION 1,3,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_DLL
@@ -14,8 +14,8 @@ BEGIN
       VALUE "CompanyName", "Bum"
       VALUE "LegalCopyright", "Mod phát triển bởi Bum"
       VALUE "ProductName", "VehicleHud"
-      VALUE "FileVersion", "1.3.0"
-      VALUE "ProductVersion", "1.3.0"
+      VALUE "FileVersion", "1.3.1"
+      VALUE "ProductVersion", "1.3.1"
     END
   END
   BLOCK "VarFileInfo"

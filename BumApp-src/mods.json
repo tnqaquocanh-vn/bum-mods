@@ -51,7 +51,7 @@
     {
       "id": "vehiclehud",
       "name": "Đồng hồ xe",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "icon": "gauge",
       "needs": [
         "vise",
@@ -60,7 +60,8 @@
       "tagline": "Đồng hồ hiện đại cạnh bản đồ nhỏ, có ODO riêng cho từng chiếc xe.",
       "changes": [
         "Cài đặt nằm trong bảng F3 chung, chia mục rõ ràng",
-        "Chỉnh được bằng chuột"
+        "Chỉnh được bằng chuột",
+        "Tối ưu cập nhật ODO theo lô, giảm thao tác khóa dữ liệu trên mỗi frame"
       ],
       "files": [
         {

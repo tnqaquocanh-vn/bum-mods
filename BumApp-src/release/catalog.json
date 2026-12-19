@@ -1,11 +1,11 @@
 {
  "schema": 1,
- "serial": 2,
+ "serial": 4,
  "app": {
   "version": "1.0.0",
   "url": "files/BumMods-1.0.0.exe",
-  "sha256": "9ccbc63bc8c583e0612656768a320608e1e7a91280b687e36405ea2bb013166a",
-  "size": 5872640,
+  "sha256": "843a5987259fb168e7a073afde8fd2f2e4bd18415c66c74f8fd138d15811fa88",
+  "size": 5873152,
   "notes": "Bản đầu tiên"
  },
  "packages": [
@@ -73,7 +73,7 @@
   {
    "id": "vehiclehud",
    "name": "Đồng hồ xe",
-   "version": "1.3.0",
+   "version": "1.3.1",
    "icon": "gauge",
    "needs": [
     "vise",
@@ -82,13 +82,14 @@
    "tagline": "Đồng hồ hiện đại cạnh bản đồ nhỏ, có ODO riêng cho từng chiếc xe.",
    "changes": [
     "Cài đặt nằm trong bảng F3 chung, chia mục rõ ràng",
-    "Chỉnh được bằng chuột"
+    "Chỉnh được bằng chuột",
+    "Tối ưu cập nhật ODO theo lô, giảm thao tác khóa dữ liệu trên mỗi frame"
    ],
    "files": [
     {
      "path": "plugins/VehicleHud.asi",
-     "url": "files/VehicleHud-1.3.0.asi",
-     "sha256": "ace417bfc22cbd45bc3784734b55045c6b0b1421c562bebff74b813f05f30133",
+     "url": "files/VehicleHud-1.3.1.asi",
+     "sha256": "b68f640391b2b1351e8d8ada08151f5ed6609389ab1d73c90a6945b72654c8a3",
      "size": 450048
     }
    ],

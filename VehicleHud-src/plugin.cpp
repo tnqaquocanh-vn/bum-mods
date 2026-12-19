@@ -377,6 +377,8 @@ struct Ride {
     float px = 0, py = 0, pz = 0, speed = 0;
     double at = 0;
     double waiting_m = 0;      // driven before the car was identified
+    double pending_m = 0;      // short distance batch, flushed off the hot path
+    uint64_t next_distance_flush = 0;
     std::string key, seen_key, plate;
     bool fresh = false;        // first time this car is seen
     bool fresh_car = false;    // the same, but for the whole ride
@@ -397,10 +399,19 @@ bool natives_ready = false;
 // The car driven last, for a garage that changes the plate or puts a new copy of the car outside.
 struct LastCar { Entity veh; std::string key; uint64_t at = 0; } last_car;
 
+void FlushDistance()
+{
+    if (ride.key.empty() || !(ride.pending_m > 0))
+        return;
+    g.odo.Add(ride.key, ride.pending_m);
+    ride.pending_m = 0;
+}
+
 void Leave()
 {
     if (!ride.veh)
         return;
+    FlushDistance();
     if (!ride.key.empty())
         last_car = {ride.veh, ride.key, NowMs()};
     ride = {};
@@ -481,8 +492,10 @@ void Identify(uint64_t now)
         }
         g.save_now = true;
     }
+    FlushDistance();
     g.odo.Add(key, ride.waiting_m);
     ride.waiting_m = 0;
+    ride.next_distance_flush = now + 250;
     ride.key = key;
     ride.plate = plate;
     g.kind_chosen = false;
@@ -565,8 +578,13 @@ void Tick()
             if (top > 0.3 && d <= top * dt * 2.0 + 2.0) {
                 if (ride.key.empty())
                     ride.waiting_m += d;
-                else
-                    g.odo.Add(ride.key, d);
+                else {
+                    ride.pending_m += d;
+                    if (now >= ride.next_distance_flush) {
+                        FlushDistance();
+                        ride.next_distance_flush = now + 250;
+                    }
+                }
                 ride.fresh_m += d;
             }
         }
