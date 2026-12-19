@@ -1,0 +1,160 @@
+{
+  "appNotes": "Bản đầu tiên",
+  "packages": [
+    {
+      "id": "vise",
+      "name": "VISE",
+      "version": "0.7.1",
+      "hidden": true,
+      "files": [
+        {
+          "path": "profiles/1.0.2.1.json",
+          "from": "../VehicleHud-src/vise/profiles/1.0.2.1.json"
+        },
+        {
+          "path": "profiles/natives.1.0.2.1.json",
+          "from": "../VehicleHud-src/vise/profiles/natives.1.0.2.1.json"
+        },
+        {
+          "path": "licenses/VISE.txt",
+          "from": "../VehicleHud-src/vise/licenses/VISE.txt"
+        },
+        {
+          "path": "licenses/vicehook.txt",
+          "from": "../VehicleHud-src/vise/licenses/vicehook.txt"
+        },
+        {
+          "path": "vise_core.dll",
+          "from": "../VehicleHud-src/vise/vise_core.dll"
+        },
+        {
+          "path": "xinput1_4.dll",
+          "from": "../VehicleHud-src/vise/xinput1_4.dll"
+        }
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "Bảng F3 chung",
+      "version": "1.0.0",
+      "hidden": true,
+      "needs": [
+        "vise"
+      ],
+      "files": [
+        {
+          "path": "plugins/BumHub.asi",
+          "from": "../BumHub-src/build/BumHub.asi"
+        }
+      ]
+    },
+    {
+      "id": "vehiclehud",
+      "name": "Đồng hồ xe",
+      "version": "1.3.0",
+      "icon": "gauge",
+      "needs": [
+        "vise",
+        "hub"
+      ],
+      "tagline": "Đồng hồ hiện đại cạnh bản đồ nhỏ, có ODO riêng cho từng chiếc xe.",
+      "changes": [
+        "Cài đặt nằm trong bảng F3 chung, chia mục rõ ràng",
+        "Chỉnh được bằng chuột"
+      ],
+      "files": [
+        {
+          "path": "plugins/VehicleHud.asi",
+          "from": "../VehicleHud-src/build/VehicleHud.asi"
+        }
+      ],
+      "data": [
+        "plugins/VehicleHud.ini",
+        "plugins/VehicleHud_odo.txt",
+        "plugins/VehicleHud_odo.txt.bak"
+      ],
+      "category": "Xe cộ",
+      "art": "art/gauge.jpg",
+      "features": [
+        {
+          "title": "HIỂN THỊ",
+          "items": [
+            "Tốc độ, vòng tua, số, xăng và độ bền xe",
+            "Đổi kilomet hoặc dặm, số đã đi vẫn giữ",
+            "Chỉ hiện khi bạn ngồi trên xe"
+          ]
+        },
+        {
+          "title": "ODO VÀ XE",
+          "items": [
+            "ODO lưu theo biển số, lên lại xe cũ là chạy tiếp",
+            "Xe cướp đã đăng ký vẫn giữ số cũ",
+            "Xe của bạn không bao giờ bị xóa số"
+          ]
+        },
+        {
+          "title": "VỊ TRÍ VÀ MÀU SẮC",
+          "items": [
+            "Chỉnh kích thước, vị trí, độ đậm",
+            "Chọn màu trên vòng màu"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cleanview",
+      "name": "Đồ họa trong",
+      "version": "1.2.0",
+      "icon": "sun",
+      "needs": [
+        "vise",
+        "hub"
+      ],
+      "tagline": "Hình sáng, rõ, màu tươi. Bỏ viền tối, dải tối và lớp ám vàng.",
+      "changes": [
+        "Cài đặt nằm trong bảng F3 chung, chia mục rõ ràng",
+        "Chỉnh được bằng chuột"
+      ],
+      "files": [
+        {
+          "path": "plugins/CleanView.asi",
+          "from": "../CleanView-src/build/CleanView.asi"
+        }
+      ],
+      "data": [
+        "plugins/CleanView.ini"
+      ],
+      "effectsOff": [
+        "vignette",
+        "aim_vignette",
+        "dark_edges"
+      ],
+      "warnings": [
+        {
+          "without": "larp_mod_host",
+          "text": "Bản Vodka trên máy này chưa cho mod chỉnh màu, nên chỉ bỏ được viền tối và dải tối."
+        }
+      ],
+      "category": "Đồ họa",
+      "art": "art/clean.jpg",
+      "features": [
+        {
+          "title": "MÀU VÀ ĐỘ SÁNG",
+          "items": [
+            "Bớt ám vàng ban ngày",
+            "Tăng sáng riêng cho ngày và đêm",
+            "Màu tươi hơn, màu đen vẫn đen"
+          ]
+        },
+        {
+          "title": "BỎ HIỆU ỨNG TỐI",
+          "items": [
+            "Viền tối ở bốn góc",
+            "Dải tối trên và dưới màn hình",
+            "Phần tối khi ngắm súng hoặc chạy nhanh"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+#pragma code_page(65001)
+#include <winres.h>
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "042A04B0"
+    BEGIN
+      VALUE "FileDescription", "Bỏ viền tối, dải tối và ám vàng cho GTA VI (plugin VISE)"
+      VALUE "CompanyName", "Bum"
+      VALUE "LegalCopyright", "Mod phát triển bởi Bum"
+      VALUE "ProductName", "CleanView"
+      VALUE "FileVersion", "1.2.0"
+      VALUE "ProductVersion", "1.2.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x042A, 1200
+  END
+END

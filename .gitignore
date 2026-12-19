@@ -1,0 +1,18 @@
+# Build artifacts
+BumApp-src/build/
+BumHub-src/build/
+CleanView-src/build/
+VehicleHud-src/build/
+
+# VISE runtime (fetched by get_vise.js)
+VehicleHud-src/vise/
+
+# Old versions
+VehicleHud-src/ban-cu/
+
+# Logs
+CleanView-src/logs/
+*.log
+
+# Temp
+*.tmp
